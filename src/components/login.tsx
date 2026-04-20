@@ -58,6 +58,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  suppressHydrationWarning
                 />
               </div>
               <div className="space-y-2">
@@ -69,9 +70,10 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  suppressHydrationWarning
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button type="submit" className="w-full" disabled={isLoading} suppressHydrationWarning>
                 <LogIn className="w-4 h-4 mr-2" />
                 {isLoading ? 'Signing in...' : 'Sign In'}
               </Button>

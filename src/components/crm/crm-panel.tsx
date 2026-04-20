@@ -122,7 +122,10 @@ function CrmNotificationsPanel({ onClose }: { onClose: () => void }) {
               return (
                 <button
                   key={notif.id}
-                  onClick={() => markNotificationRead(notif.id)}
+                  onClick={() => {
+                    markNotificationRead(notif.id);
+                    onClose();
+                  }}
                   className={`w-full text-left p-3 hover:bg-gray-50 transition-colors ${!notif.read ? 'bg-teal-50/50' : ''}`}
                 >
                   <div className="flex gap-3">

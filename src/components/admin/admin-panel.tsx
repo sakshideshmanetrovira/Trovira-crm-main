@@ -68,10 +68,10 @@ function SidebarContent({ collapsed, onNavigate, currentPage }: {
   return (
     <div className="flex flex-col h-full">
         <div className="flex items-center gap-3 px-4 py-5">
-          <img src="/logo.jpg" alt="Trovira" className="w-9 h-9 rounded-lg shrink-0 object-contain bg-white/20 p-1" />
+          <img src="/logo.jpg" alt="Trovira CRM" className="w-9 h-9 rounded-lg shrink-0 object-contain bg-white/20 p-1" />
           {!collapsed && (
             <div className="min-w-0">
-              <h2 className="font-bold text-base text-white truncate">Trovira</h2>
+              <h2 className="font-bold text-base text-white truncate">Trovira-CRM</h2>
               <p className="text-xs text-slate-400">Admin Panel</p>
             </div>
           )}
@@ -148,7 +148,10 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
               return (
                 <button
                   key={notif.id}
-                  onClick={() => markNotificationRead(notif.id)}
+                  onClick={() => {
+                    markNotificationRead(notif.id);
+                    onClose();
+                  }}
                   className={`w-full text-left p-3 hover:bg-gray-50 transition-colors ${!notif.read ? 'bg-emerald-50/50' : ''}`}
                 >
                   <div className="flex gap-3">
@@ -213,10 +216,11 @@ export function AdminPanel() {
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
-    if (searchQuery.length > 1) {
+    const query = searchQuery.trim();
+    if (query.length > 0) {
       timeoutId = setTimeout(async () => {
         try {
-          const res = await fetch(`/api/admin/search?q=${encodeURIComponent(searchQuery)}`);
+          const res = await fetch(`/api/admin/search?q=${encodeURIComponent(query)}`);
           if (res.ok) {
             const results = await res.json();
             setSearchResults(results);
@@ -276,7 +280,8 @@ export function AdminPanel() {
             <div className="relative hidden sm:block">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
-                type="text"
+                type="search"
+                autoComplete="off"
                 placeholder="Search clients, tickets, plans..."
                 className="pl-9 pr-4 py-2 w-80 bg-slate-100 border-0 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:bg-white"
                 value={searchQuery}

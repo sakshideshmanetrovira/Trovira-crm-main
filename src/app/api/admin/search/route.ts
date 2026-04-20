@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get('q')?.trim().toLowerCase();
     
-    if (!q || q.length < 2) {
+    if (!q || q.length < 1) {
       return NextResponse.json([]);
     }
 

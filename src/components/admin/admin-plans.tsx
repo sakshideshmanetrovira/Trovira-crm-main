@@ -4,14 +4,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Users, Target, Package, CheckCircle2, Star, Crown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -34,7 +26,7 @@ const troviraPlanFeatures = [
   'Follow-up Reminders & Scheduling',
   'Lead Notes & Stage History',
   'Task Management',
-  'Team Management (Up to 15 Users)',
+  'Team Management (Up to 10 Users)',
   'Send & Receive Email',
   'WhatsApp Inbox & Broadcast',
   'Export Lead Data',
@@ -49,7 +41,9 @@ export function AdminPlans() {
   const [plan, setPlan] = useState<PlanItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
+  const [editingFeatures, setEditingFeatures] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [featureList, setFeatureList] = useState<string[]>(troviraPlanFeatures);
   const [formData, setFormData] = useState({ name: '', price: 0, userLimit: 0, leadLimit: 0, isActive: false });
 
   const fetchPlans = useCallback(async () => {
@@ -59,14 +53,16 @@ export function AdminPlans() {
       const json = await res.json();
       const activePlan = json[0];
       if (activePlan) {
-        setPlan(activePlan);
+        const normalizedUserLimit = Math.min(activePlan.userLimit, 10);
+        setPlan({ ...activePlan, userLimit: normalizedUserLimit });
         setFormData({
           name: activePlan.name,
           price: activePlan.price,
-          userLimit: activePlan.userLimit,
+          userLimit: normalizedUserLimit,
           leadLimit: activePlan.leadLimit,
           isActive: activePlan.isActive,
         });
+        setFeatureList(troviraPlanFeatures);
       }
     } catch {
       toast.error('Failed to load plans');
@@ -156,6 +152,16 @@ export function AdminPlans() {
                     className="ml-2 h-7 px-3"
                   >
                     Edit Plan
+                  </Button>
+                )}
+                {!editing && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingFeatures(true)}
+                    className="ml-2 h-7 px-3"
+                  >
+                    Edit Features
                   </Button>
                 )}
                 <span className="text-xs text-gray-500">
@@ -256,11 +262,54 @@ export function AdminPlans() {
                 Cancel
               </Button>
             </div>
+          ) : editingFeatures ? (
+            <div className="space-y-4">
+              <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Edit Plan Features</div>
+              <div className="space-y-3">
+                {featureList.map((feature, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="text-xs text-gray-500">{idx + 1}.</span>
+                    <input
+                      className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      value={feature}
+                      onChange={(e) => {
+                        const next = [...featureList];
+                        next[idx] = e.target.value;
+                        setFeatureList(next);
+                      }}
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setFeatureList((prev) => prev.filter((_, index) => index !== idx))}
+                      className="h-8 px-2"
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  onClick={() => setFeatureList((prev) => [...prev, 'New feature'])}
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                >
+                  Add Feature
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setEditingFeatures(false)}
+                  className="h-10 px-4"
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
           ) : (
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">All Features Included</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {troviraPlanFeatures.map((feature, idx) => (
+                {featureList.map((feature, idx) => (
                   <div key={idx} className="flex items-start gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 flex-shrink-0" />
                     <span className="text-sm text-gray-700">{feature}</span>

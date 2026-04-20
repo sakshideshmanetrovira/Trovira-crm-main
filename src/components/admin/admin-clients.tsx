@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { useAppStore } from '@/lib/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -91,6 +92,7 @@ export function AdminClients() {
   const [viewOpen, setViewOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<ClientDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const { clientFilter, setClientFilter } = useAppStore();
 
   // Add form state
   const [form, setForm] = useState({
@@ -194,18 +196,70 @@ export function AdminClients() {
     });
   };
 
+  const filteredClients = clients.filter(client => {
+    if (clientFilter === 'all') return true;
+    if (clientFilter === 'active') return client.status === 'active';
+    if (clientFilter === 'inactive') return client.status === 'inactive';
+    if (clientFilter === 'suspended') return client.status === 'suspended';
+    return true;
+  });
+
+  const getFilterLabel = () => {
+    if (clientFilter === 'all') return 'All Clients';
+    if (clientFilter === 'active') return 'Active Clients';
+    if (clientFilter === 'inactive') return 'Inactive Clients';
+    if (clientFilter === 'suspended') return 'Suspended Clients';
+  };
+
   return (
     <div className="space-y-4">
       {/* Top bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <Input
-            placeholder="Search clients..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
+        <div className="space-y-2">
+          <h2 className="text-lg font-semibold text-neutral-900">{getFilterLabel()}</h2>
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <Input
+              placeholder="Search clients..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          <Button 
+            onClick={() => setClientFilter('all')} 
+            variant={clientFilter === 'all' ? 'default' : 'outline'}
+            className={clientFilter === 'all' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
+            size="sm"
+          >
+            All ({clients.length})
+          </Button>
+          <Button 
+            onClick={() => setClientFilter('active')} 
+            variant={clientFilter === 'active' ? 'default' : 'outline'}
+            className={clientFilter === 'active' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
+            size="sm"
+          >
+            Active ({clients.filter(c => c.status === 'active').length})
+          </Button>
+          <Button 
+            onClick={() => setClientFilter('inactive')} 
+            variant={clientFilter === 'inactive' ? 'default' : 'outline'}
+            className={clientFilter === 'inactive' ? 'bg-red-600 hover:bg-red-700' : ''}
+            size="sm"
+          >
+            Inactive ({clients.filter(c => c.status === 'inactive').length})
+          </Button>
+          <Button 
+            onClick={() => setClientFilter('suspended')} 
+            variant={clientFilter === 'suspended' ? 'default' : 'outline'}
+            className={clientFilter === 'suspended' ? 'bg-amber-600 hover:bg-amber-700' : ''}
+            size="sm"
+          >
+            Suspended ({clients.filter(c => c.status === 'suspended').length})
+          </Button>
         </div>
         <Button onClick={() => setAddOpen(true)} className="bg-emerald-600 hover:bg-emerald-700">
           <Plus className="mr-2 h-4 w-4" />
@@ -236,14 +290,14 @@ export function AdminClients() {
                       <TableSkeleton />
                     </TableCell>
                   </TableRow>
-                ) : clients.length === 0 ? (
+                ) : filteredClients.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-12 text-neutral-400">
-                      {search ? 'No clients found matching your search' : 'No clients yet'}
+                      {search ? 'No clients found matching your search' : `No ${clientFilter === 'all' ? '' : clientFilter} clients`}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  clients.map((client) => (
+                  filteredClients.map((client) => (
                     <TableRow key={client.id} className="hover:bg-neutral-50 transition-colors">
                       <TableCell className="font-medium text-neutral-900">{client.name}</TableCell>
                       <TableCell className="text-neutral-600">{client.contactPerson}</TableCell>

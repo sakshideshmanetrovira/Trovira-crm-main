@@ -24,7 +24,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { RefreshCw, CalendarClock } from 'lucide-react';
+import { RefreshCw, CalendarClock, Power } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Plan {
@@ -47,6 +47,7 @@ function StatusBadge({ status }: { status: string }) {
     active: 'bg-emerald-100 text-emerald-700 border-emerald-200',
     expired: 'bg-red-100 text-red-700 border-red-200',
     suspended: 'bg-amber-100 text-amber-700 border-amber-200',
+    deactive: 'bg-gray-100 text-gray-700 border-gray-200',
   };
   return (
     <Badge variant="outline" className={variants[status] || 'bg-neutral-100 text-neutral-700'}>
@@ -59,7 +60,7 @@ export function AdminSubscriptions() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogMode, setDialogMode] = useState<'renew' | 'extend'>('renew');
+  const [dialogMode, setDialogMode] = useState<'renew' | 'extend' | 'deactivate'>('renew');
   const [selectedSub, setSelectedSub] = useState<Subscription | null>(null);
   const [extendDays, setExtendDays] = useState('30');
   const [submitting, setSubmitting] = useState(false);
@@ -81,7 +82,7 @@ export function AdminSubscriptions() {
     fetchSubscriptions();
   }, [fetchSubscriptions]);
 
-  const openDialog = (sub: Subscription, mode: 'renew' | 'extend') => {
+  const openDialog = (sub: Subscription, mode: 'renew' | 'extend' | 'deactivate') => {
     setSelectedSub(sub);
     setDialogMode(mode);
     setExtendDays('30');
@@ -100,6 +101,8 @@ export function AdminSubscriptions() {
         const newExpiry = new Date(currentExpiry.getTime() + days * 24 * 60 * 60 * 1000);
         body.expiryDate = newExpiry.toISOString();
         body.status = 'active';
+      } else if (dialogMode === 'deactivate') {
+        body.status = 'deactive';
       } else {
         const newExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
         body.expiryDate = newExpiry.toISOString();
@@ -117,7 +120,10 @@ export function AdminSubscriptions() {
         throw new Error(err.error || 'Operation failed');
       }
 
-      const actionLabel = dialogMode === 'renew' ? 'Renewed' : 'Extended';
+      let actionLabel = 'Renewed';
+      if (dialogMode === 'extend') actionLabel = 'Extended';
+      if (dialogMode === 'deactivate') actionLabel = 'Deactivated';
+      
       toast.success(`Subscription ${actionLabel} successfully`);
       setDialogOpen(false);
       fetchSubscriptions();
@@ -208,6 +214,16 @@ export function AdminSubscriptions() {
                             <CalendarClock className="h-3.5 w-3.5" />
                             <span className="hidden sm:inline">Extend</span>
                           </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-xs gap-1 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => openDialog(sub, 'deactivate')}
+                            title="Deactivate subscription"
+                          >
+                            <Power className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Deactivate</span>
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -226,6 +242,7 @@ export function AdminSubscriptions() {
             <DialogTitle>
               {dialogMode === 'renew' && 'Renew Subscription'}
               {dialogMode === 'extend' && 'Extend Subscription'}
+              {dialogMode === 'deactivate' && 'Deactivate Subscription'}
             </DialogTitle>
             <DialogDescription>
               {selectedSub && (
@@ -258,6 +275,12 @@ export function AdminSubscriptions() {
                 </p>
               </div>
             )}
+
+            {dialogMode === 'deactivate' && (
+              <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+                This will deactivate the subscription and set the status to "Deactive". The client will no longer have access to the services.
+              </div>
+            )}
           </div>
 
           <DialogFooter>
@@ -267,13 +290,19 @@ export function AdminSubscriptions() {
             <Button
               onClick={handleSubmit}
               disabled={submitting}
-              className="bg-emerald-600 hover:bg-emerald-700"
+              className={
+                dialogMode === 'deactivate'
+                  ? 'bg-red-600 hover:bg-red-700'
+                  : 'bg-emerald-600 hover:bg-emerald-700'
+              }
             >
               {submitting
                 ? 'Processing...'
                 : dialogMode === 'renew'
                 ? 'Renew Now'
-                : 'Extend Now'}
+                : dialogMode === 'extend'
+                ? 'Extend Now'
+                : 'Deactivate Now'}
             </Button>
           </DialogFooter>
         </DialogContent>

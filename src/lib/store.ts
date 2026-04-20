@@ -35,6 +35,7 @@ interface AppState {
   // Navigation
   adminPage: AdminPage;
   crmPage: CrmPage;
+  clientFilter: 'all' | 'active' | 'inactive' | 'suspended';
 
   // Notifications
   notifications: Notification[];
@@ -43,8 +44,10 @@ interface AppState {
   // Actions
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
+  setUser: (user: User | null) => void;
   setAdminPage: (page: AdminPage) => void;
   setCrmPage: (page: CrmPage) => void;
+  setClientFilter: (filter: 'all' | 'active' | 'inactive' | 'suspended') => void;
   setLoading: (loading: boolean) => void;
   setShowNotifications: (show: boolean) => void;
   markNotificationRead: (id: string) => void;
@@ -57,6 +60,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   isLoading: false,
   adminPage: 'dashboard',
   crmPage: 'dashboard',
+  clientFilter: 'all',
   notifications: [
     { id: '1', title: 'Welcome!', message: 'Welcome to Trovira CRM. Get started by exploring the dashboard.', type: 'info', read: false, createdAt: new Date().toISOString() },
     { id: '2', title: 'New Lead Added', message: 'A new lead was captured from WhatsApp.', type: 'success', read: false, createdAt: new Date().toISOString() },
@@ -89,8 +93,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ user: null, isAuthenticated: false, adminPage: 'dashboard', crmPage: 'dashboard' });
   },
 
+  setUser: (user) => set({ user }),
   setAdminPage: (page) => set({ adminPage: page }),
   setCrmPage: (page) => set({ crmPage: page }),
+  setClientFilter: (filter) => set({ clientFilter: filter }),
   setLoading: (loading) => set({ isLoading: loading }),
   setShowNotifications: (show) => set({ showNotifications: show }),
   markNotificationRead: (id) => {

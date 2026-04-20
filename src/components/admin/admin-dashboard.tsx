@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAppStore } from '@/lib/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Users, UserCheck, UserX, DollarSign, Target } from 'lucide-react';
@@ -26,15 +27,20 @@ function StatCard({
   icon: Icon,
   description,
   color,
+  onClick,
 }: {
   title: string;
   value: string | number;
   icon: React.ElementType;
   description?: string;
   color: string;
+  onClick?: () => void;
 }) {
   return (
-    <Card className="border-neutral-200 shadow-sm hover:shadow-md transition-shadow">
+    <Card 
+      className={`border-neutral-200 shadow-sm hover:shadow-lg transition-all ${onClick ? 'cursor-pointer hover:border-emerald-400' : ''}`}
+      onClick={onClick}
+    >
       <CardContent className="p-6">
         <div className="flex items-start justify-between">
           <div className="space-y-2">
@@ -71,6 +77,7 @@ export function AdminDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { setAdminPage, setClientFilter } = useAppStore();
 
   useEffect(() => {
     async function fetchDashboard() {
@@ -87,6 +94,30 @@ export function AdminDashboard() {
     }
     fetchDashboard();
   }, []);
+
+  const handleTotalClientsClick = () => {
+    setClientFilter('all');
+    setAdminPage('clients');
+  };
+
+  const handleActiveClientsClick = () => {
+    setClientFilter('active');
+    setAdminPage('clients');
+  };
+
+  const handleInactiveClientsClick = () => {
+    setClientFilter('inactive');
+    setAdminPage('clients');
+  };
+
+  const handleMonthlyRevenueClick = () => {
+    setAdminPage('subscriptions');
+  };
+
+  const handleTotalLeadsClick = () => {
+    // Navigate to subscriptions to see lead counts
+    setAdminPage('subscriptions');
+  };
 
   const planChartData = data
     ? Object.entries(data.planDistribution).map(([name, value]) => ({ name, value }))
@@ -124,6 +155,7 @@ export function AdminDashboard() {
               value={data.totalClients}
               icon={Users}
               color="bg-neutral-800"
+              onClick={handleTotalClientsClick}
             />
             <StatCard
               title="Active Clients"
@@ -131,12 +163,14 @@ export function AdminDashboard() {
               icon={UserCheck}
               description={`${Math.round((data.activeClients / Math.max(data.totalClients, 1)) * 100)}% of total`}
               color="bg-emerald-600"
+              onClick={handleActiveClientsClick}
             />
             <StatCard
               title="Inactive / Suspended"
               value={data.expiredClients}
               icon={UserX}
               color="bg-red-500"
+              onClick={handleInactiveClientsClick}
             />
             <StatCard
               title="Monthly Revenue"
@@ -144,6 +178,7 @@ export function AdminDashboard() {
               icon={DollarSign}
               description={`${data.activeSubscriptions} active subscriptions`}
               color="bg-amber-500"
+              onClick={handleMonthlyRevenueClick}
             />
             <StatCard
               title="Total Leads"
@@ -151,6 +186,7 @@ export function AdminDashboard() {
               icon={Target}
               description="Across all clients"
               color="bg-violet-600"
+              onClick={handleTotalLeadsClick}
             />
           </>
         ) : null}
